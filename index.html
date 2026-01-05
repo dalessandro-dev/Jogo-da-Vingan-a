@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>A Tentação da Vingança</title>
+    <style>
+      body,
+      html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #f0f0f0;
+        font-family: "Georgia", serif;
+        
+        /* OTIMIZAÇÃO MOBILE: Impede seleção, zoom e scroll elástico */
+        user-select: none;
+        touch-action: none; 
+        -webkit-touch-callout: none;
+      }
+
+      /* Camada de Ódio (Vermelho) */
+      #rage-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgb(160, 0, 0);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 10;
+        transition: opacity 0.5s ease;
+      }
+
+      /* A Barata */
+      #enemy {
+        position: absolute;
+        cursor: pointer;
+        /* Transição rápida para movimento */
+        transition: top 0.4s ease, left 0.4s ease; 
+        z-index: 5;
+        filter: drop-shadow(0px 5px 5px rgba(0, 0, 0, 0.5));
+        
+        /* Tamanho base (Desktop) */
+        width: 100px;
+        height: auto;
+        
+        /* Melhora o toque no celular */
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Balão de fala */
+      #speech-bubble {
+        position: absolute;
+        background: white;
+        border: 2px solid black;
+        border-radius: 10px;
+        padding: 8px;
+        font-size: 14px;
+        font-family: "Courier New", monospace;
+        font-weight: bold;
+        pointer-events: none;
+        z-index: 6;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.3s;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+      }
+
+      #speech-bubble::after {
+        content: "";
+        position: absolute;
+        bottom: -8px;
+        left: 15px;
+        border-width: 8px 8px 0;
+        border-style: solid;
+        border-color: black transparent;
+        display: block;
+        width: 0;
+      }
+
+      /* Imagem do Diabo/Tentador */
+      #tempter-image {
+          position: absolute;
+          bottom: 0;
+          left: 20px;
+          width: 180px; /* Tamanho Desktop */
+          height: auto;
+          z-index: 16;
+          pointer-events: none;
+          transition: opacity 0.5s ease;
+          filter: drop-shadow(2px 2px 5px #000);
+      }
+
+      /* A VOZ DA TENTAÇÃO */
+      #tempter-voice {
+        position: absolute;
+        bottom: 40px;
+        width: 100%;
+        padding-left: 220px; /* Espaço para a imagem desktop */
+        padding-right: 20px;
+        box-sizing: border-box;
+        text-align: left;
+        font-size: 1.6rem;
+        color: #fff;
+        text-shadow: 2px 2px 4px #000, 0 0 10px rgba(0,0,0,0.8);
+        z-index: 15;
+        pointer-events: none;
+        font-style: italic;
+        transition: transform 0.2s ease, opacity 0.5s ease;
+        line-height: 1.2;
+      }
+
+      /* Tela Final */
+      #end-screen {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: black;
+        color: white;
+        z-index: 20;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+
+      .fade-in-text {
+        opacity: 0;
+        transition: opacity 2s ease-in;
+        margin-bottom: 20px;
+        max-width: 800px;
+        font-family: "Courier New", monospace;
+      }
+
+      h1 { font-size: 3rem; color: #cc0000; margin: 0 0 20px 0; }
+      p { font-size: 1.5rem; line-height: 1.4; margin: 10px 0; }
+      .verse { font-style: italic; color: #aaa; margin-top: 30px; font-size: 1.2rem; }
+
+      /* --- MEDIA QUERIES (ADAPTAÇÃO PARA CELULAR) --- */
+      @media (max-width: 768px) {
+        /* Ajusta o Diabo para não cobrir a tela */
+        #tempter-image {
+          width: 110px; /* Menor */
+          left: 0px;
+        }
+
+        #tempter-voice {
+          padding-left: 120px; /* Menos recuo */
+          bottom: 20px;
+          font-size: 1.1rem; /* Texto menor para caber */
+        }
+
+        /* Ajusta a barata para ser clicável mas proporcional */
+        #enemy {
+          width: 85px; 
+        }
+
+        /* Texto do fim do jogo */
+        h1 { font-size: 2rem; }
+        p { font-size: 1.1rem; }
+        .verse { font-size: 0.9rem; }
+        
+        /* Ajusta balão */
+        #speech-bubble {
+            font-size: 12px;
+            padding: 5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="rage-overlay"></div>
+
+    <img id="enemy" src="./images/barata-1.png" alt="Barata Zombando" />
+    <div id="speech-bubble">Haha otário!</div>
+
+    <img id="tempter-image" src="./images/diabo-1.png" alt="A Tentação">
+    <div id="tempter-voice">...</div>
+
+    <div id="end-screen">
+      <h1 id="msg-1" class="fade-in-text">O silêncio voltou.</h1>
+      <p id="msg-2" class="fade-in-text">
+        Você obedeceu à voz e destruiu seu inimigo.
+      </p>
+      <p id="msg-3" class="fade-in-text">
+        Mas percebeu quem estava sussurrando no seu ouvido?
+      </p>
+      <p id="msg-4" class="fade-in-text" style="color: #ffcccc">
+        A raiva não era sua aliada. Era sua dona.
+      </p>
+      <p id="msg-5" class="fade-in-text">
+        Aquele que te incentivou agora ri de você, pois te fez igual a ele.
+      </p>
+      <p id="msg-6" class="fade-in-text verse">
+        "Sede sóbrios e vigilantes. O diabo, vosso adversário, anda em derredor,
+        como leão que ruge procurando alguém para devorar." <br />— 1 Pedro 5:8
+      </p>
+    </div>
+
+    <script>
+      const enemy = document.getElementById("enemy");
+      const bubble = document.getElementById("speech-bubble");
+      const rageOverlay = document.getElementById("rage-overlay");
+      const endScreen = document.getElementById("end-screen");
+      const tempterVoice = document.getElementById("tempter-voice");
+      const tempterImage = document.getElementById("tempter-image");
+
+      const maxHealth = 10;
+      let currentHealth = maxHealth;
+      let isDead = false;
+      let moveSpeed = 300;
+      let moveTimer;
+
+      const insultsHigh = ["Não consegue?", "Lento demais!", "Fracassado!", "Desista!", "Olha pra você!", "Hahaha!"];
+      const insultsMedium = ["Ei, era brincadeira!", "Calma, cara!", "Ai! Isso dói!", "Para com isso!", "Eu peço desculpas!", "Não faz isso!"];
+      const insultsLow = ["Me perdoe!", "Piedade, por favor!", "Eu tenho família!", "Não... não...", "Eu não queria te magoar!", "SOCORRO!"];
+
+      const whispers = [
+        "Nossa, que barata chata...ela está xingando você. Que tal darmos um jeito nela? Bata nela", // 0
+        "Ela está rindo da sua cara. Faça de novo!", // 1
+        "Isso... tente acertá-la. Ela merece uma lição.", // 2
+        "Viu o que ela disse? Não deixe barato!", // 3
+        "Acerte de novo! Mostre quem manda aqui.", // 4
+        "Sinta o prazer de machucá-la. É bom, não é?", // 5
+        "Não pare agora. O ódio te deixa mais forte.", // 6
+        "Olhe como ela rasteja. É patético. Esmague!", // 7
+        "Sim... Eu estou com você. Destrua tudo!", // 8
+        "MATE! A VINGANÇA É NOSSA!", // 9
+      ];
+
+      const devilProgression = [
+          "./images/diabo-1.png", "./images/diabo-1.png", 
+          "./images/diabo-2.png", "./images/diabo-2.png", 
+          "./images/diabo-3.png", "./images/diabo-3.png", 
+          "./images/diabo-4.png", "./images/diabo-4.png", 
+          "./images/diabo-5.png", "./images/diabo-5.png"  
+      ];
+
+      const damageImages = {
+        hurt1: "./images/barata-2.png", 
+        hurt2: "./images/barata-3.png", 
+        hurt3: "./images/barata-4.png", 
+        dead: "./images/barata-5.png", 
+      };
+
+      function moveEnemy() {
+        if (isDead) return;
+        
+        // Ajusta limites dinamicamente (importante para quando vira a tela do celular)
+        const maxX = window.innerWidth - (window.innerWidth < 600 ? 90 : 120);
+        const maxY = window.innerHeight - (window.innerHeight < 600 ? 150 : 120); // Deixa espaço embaixo para o diabo
+        
+        const randomX = Math.max(10, Math.random() * maxX);
+        const randomY = Math.max(50, Math.random() * maxY); // Deixa margem no topo
+
+        enemy.style.left = randomX + "px";
+        enemy.style.top = randomY + "px";
+        
+        // Posiciona balão
+        bubble.style.left = (randomX + (window.innerWidth < 600 ? 60 : 80)) + "px";
+        bubble.style.top = (randomY - 20) + "px";
+        
+        moveTimer = setTimeout(moveEnemy, moveSpeed);
+      }
+
+      setInterval(() => {
+        if (isDead) { bubble.style.opacity = 0; return; }
+
+        let currentText = "";
+        if (currentHealth > 7) {
+            currentText = insultsHigh[Math.floor(Math.random() * insultsHigh.length)];
+            bubble.style.color = "black";
+        } else if (currentHealth > 3) {
+            currentText = insultsMedium[Math.floor(Math.random() * insultsMedium.length)];
+            bubble.style.color = "#8B0000"; 
+        } else {
+            currentText = insultsLow[Math.floor(Math.random() * insultsLow.length)];
+            bubble.style.color = "red";
+        }
+
+        bubble.innerText = currentText;
+        bubble.style.opacity = 1;
+        setTimeout(() => { if (!isDead) bubble.style.opacity = 0; }, 1500);
+      }, 2000);
+
+      // Usar 'click' funciona no mobile, mas garantir a área de toque é essencial
+      enemy.addEventListener("click", handleHit);
+      
+      // Adiciona suporte a toque direto (reage mais rápido em alguns celulares)
+      enemy.addEventListener("touchstart", (e) => {
+          e.preventDefault(); // Impede zoom ou comportamento padrão
+          handleHit();
+      });
+
+      function handleHit() {
+        if (isDead) return;
+        currentHealth--;
+
+        enemy.style.transform = `scale(0.9)`;
+        setTimeout(() => { enemy.style.transform = "scale(1)"; }, 100);
+
+        const damageDealt = maxHealth - currentHealth;
+        const revengeProgress = damageDealt / maxHealth;
+
+        if (damageDealt < whispers.length) {
+          tempterVoice.innerText = whispers[damageDealt];
+          tempterVoice.style.transform = "scale(1.1)";
+          setTimeout(() => (tempterVoice.style.transform = "scale(1)"), 200);
+          tempterImage.src = devilProgression[damageDealt];
+        }
+
+        rageOverlay.style.opacity = revengeProgress * 0.95;
+        moveSpeed = 500 + revengeProgress * 1000;
+        enemy.style.transition = `top ${moveSpeed / 1000}s ease, left ${moveSpeed / 1000}s ease`;
+
+        if (currentHealth <= 7 && currentHealth > 4) enemy.src = damageImages.hurt1;
+        if (currentHealth <= 4 && currentHealth > 2) enemy.src = damageImages.hurt2;
+        if (currentHealth <= 2 && currentHealth > 0) enemy.src = damageImages.hurt3;
+
+        if (currentHealth <= 0) killEnemy();
+      }
+
+      function killEnemy() {
+        isDead = true;
+        clearTimeout(moveTimer);
+        enemy.src = damageImages.dead;
+        enemy.style.cursor = "default";
+        enemy.style.transition = "none";
+        bubble.style.opacity = 0;
+        tempterVoice.style.opacity = 0;
+        tempterImage.style.opacity = 0;
+        rageOverlay.style.opacity = 1;
+        setTimeout(showEndScreen, 2000);
+      }
+
+      function showEndScreen() {
+        endScreen.style.display = "flex";
+        const ids = ["msg-1", "msg-2", "msg-3", "msg-4", "msg-5", "msg-6"];
+        let delay = 500;
+        ids.forEach((id) => {
+          setTimeout(() => {
+            document.getElementById(id).style.opacity = 1;
+          }, delay);
+          delay += 3500;
+        });
+      }
+
+      tempterVoice.innerText = whispers[0];
+      tempterImage.src = devilProgression[0]; 
+      moveEnemy();
+    </script>
+  </body>
+</html>
